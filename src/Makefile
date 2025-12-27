@@ -1,4 +1,4 @@
-# 1. Common compiler warnings/standards (from your uploaded file)
+# 1. Common compiler warnings/standards
 COMMON_CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion \
                 -Wsign-conversion -Wformat=2 -Wcast-qual -Wpointer-arith \
                 -Wstrict-prototypes -Wlogical-op -Wduplicated-cond \
