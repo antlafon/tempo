@@ -43,6 +43,13 @@ void timeseries_initialize(struct Timeseries* timeseries);
 void timeseries_initialize_from_stdin(struct Timeseries* timeseries);
 
 /**
+ * Initialize a timeseries from stdin in JSON format
+ *
+ * @param timeseries  The timeseries to initialize
+ */
+void timeseries_initialize_from_json_stdin(struct Timeseries* timeseries);
+
+/**
  * Adds an observation to a timeseries
  *
  * If the timeseries already has an observation with the same offset, the

@@ -118,4 +118,14 @@ void report_wrong_option(const char* option);
  */
 void report_invalid_format_duration(const char* s);
 
+// JANSSON
+// -------
+
+/**
+ * Reports a JSON parsing error and exits
+ *
+ * @param error_message  The error message provided by the JSON parser
+ */
+void report_json_error(const char* text);
+
 #endif

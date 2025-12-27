@@ -93,3 +93,11 @@ void report_invalid_format_duration(const char* s) {
   fprintf(stderr, "error: invalid duration format (%s)\n", s);
   exit(1);
 }
+
+// JANSSON
+// -------
+
+void report_json_error(const char* error_message) {
+  fprintf(stderr, "error: json parsing error (%s)\n", error_message);
+  exit(2);
+}

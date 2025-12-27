@@ -1,0 +1,11 @@
+{
+  "origin": "2025-09-01T00:00:00",
+  "observations": [
+    {"offset": 0, "value": 10},
+    {"offset": 28800, "value": 40},
+    {"offset": 57600, "value": 15},
+    {"offset": 86400, "value": 35},
+    {"offset": 115200, "value": 50},
+    {"offset": 144000, "value": 25}
+  ]
+}

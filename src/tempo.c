@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 
 #include "timeseries.h"
 #include "validation.h"
@@ -13,11 +14,13 @@ Displays information about a timeseries.\n\
 \n\
 SUBCOMMAND is mandatory and must take one of the following values:\n\
   describe: describes the timeseries\n\
+    -J|--from-json: read input as JSON\n\
   help: shows this message\n\
   interpolate: list the interpolations of the timeseries\n\
     -s|--step DURATION: the duration of each interpolation step\n\
+    -J|--from-json: read input as JSON\n\
   show: list the observations of the timeseries\n\
-\n\
+    -J|--from-json: read input as JSON\n\
 A timeseries is a text stream that must satisfy the following syntax:\n\
 \n\
   1. The first line must contain a valid reference datetime with format\n\
@@ -35,64 +38,107 @@ A timeseries is a text stream that must satisfy the following syntax:\n\
                   with respect to the reference datetime and\n\
            VALUE is an integer\n"
 
+// Helpers
+// -------
+
+/**
+ * Checks if the -J or --from-json flag is present in the arguments
+ *
+ * @param argc  The argument count
+ * @param argv  The argument values
+ * @return      true if the flag is present, false otherwise
+ */
+bool has_json_flag(int argc, char* argv[]) {
+  for (int i = 2; i < argc; ++i) {
+    if (strcmp(argv[i], "-J") == 0 || strcmp(argv[i], "--from-json") == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Subcommands
 // -----------
 
 /**
  * Runs the 'describe' subcommand
+ * * @param from_json  Indicates if the input is in JSON format
  */
-void run_describe(void) {
+void run_describe(bool from_json) {
   struct Timeseries timeseries;
-  timeseries_initialize_from_stdin(&timeseries);
+  if (from_json) {
+    timeseries_initialize_from_json_stdin(&timeseries);
+  } else {
+    timeseries_initialize_from_stdin(&timeseries);
+  }
   timeseries_print_stats(&timeseries);
   timeseries_delete(&timeseries);
 }
 
 /**
  * Retrieves the interpolation step from argc and argv
- *
- * @param argc  The argument count
- * @param argv  The argument values
- * @return      The interpolation step
+ * Ignores the -J/--from-json flag
  */
 unsigned int interpolation_step(int argc, char* argv[]) {
-  if (argc == 2)
-    return 1;
-  if (argc >= 3 && strcmp(argv[2], "-s") != 0 && strcmp(argv[2], "--step") != 0)
-    report_wrong_option("-s or --step");
-  if (argc >= 5)
-    report_too_many_arguments(argv[1]);
-  unsigned int step;
-  const char* string_duration = argv[3];
-  char unit;
-  if (sscanf(string_duration, "%u%c", &step, &unit) != 2 ||
-      (unit != 's' && unit != 'm' && unit != 'h'))
-    report_invalid_format_duration(string_duration);
-  if (unit == 'm')
-    step *= 60;
-  else if (unit == 'h')
-    step *= 3600;
+  unsigned int step = 1; // Default step
+  
+  for (int i = 2; i < argc; ++i) {
+    if (strcmp(argv[i], "-J") == 0 || strcmp(argv[i], "--from-json") == 0) {
+      continue;
+    }
+
+    if (strcmp(argv[i], "-s") == 0 || strcmp(argv[i], "--step") == 0) {
+      if (i + 1 >= argc) {
+        report_wrong_option("-s or --step argument missing");
+      }
+      
+      const char* string_duration = argv[i + 1];
+      char unit;
+
+      if (sscanf(string_duration, "%u%c", &step, &unit) != 2 ||
+          (unit != 's' && unit != 'm' && unit != 'h')) {
+        report_invalid_format_duration(string_duration);
+      }
+      
+      if (unit == 'm') step *= 60;
+      else if (unit == 'h') step *= 3600;
+      
+      i++;
+    } else {
+      report_too_many_arguments("interpolate");
+    }
+  }
   return step;
 }
 
 /**
  * Runs the 'interpolate' subcommand
  *
- * @param step  The interpolation step (in seconds)
+ * @param step       The interpolation step (in seconds)
+ * @param from_json  Indicates if the input is in JSON format
  */
-void run_interpolate(unsigned int step) {
+void run_interpolate(unsigned int step, bool from_json) {
   struct Timeseries timeseries;
-  timeseries_initialize_from_stdin(&timeseries);
+  if (from_json) {
+    timeseries_initialize_from_json_stdin(&timeseries);
+  } else {
+    timeseries_initialize_from_stdin(&timeseries);
+  }
   timeseries_print_interpolations(&timeseries, step);
   timeseries_delete(&timeseries);
 }
 
 /**
  * Runs the 'show' subcommand
+ * @param from_json  Indicates if the input is in JSON format
  */
-void run_show(void) {
+void run_show(bool from_json) {
   struct Timeseries timeseries;
-  timeseries_initialize_from_stdin(&timeseries);
+  if (from_json) {
+    timeseries_initialize_from_json_stdin(&timeseries);
+  } else {
+    timeseries_initialize_from_stdin(&timeseries);
+  }
   timeseries_print_observations(&timeseries);
   timeseries_delete(&timeseries);
 }
@@ -110,21 +156,31 @@ void run_show(void) {
 int main(int argc, char *argv[]) {
   if (argc < 2)
     report_subcommand_is_mandatory();
+
   const char* subcommand = argv[1];
+  bool from_json = has_json_flag(argc, argv);
+
   if (strcmp(subcommand, "describe") == 0) {
-    check_if_too_many_arguments(argc, "describe");
-    run_describe();
+    if (argc > (from_json ? 3 : 2))
+      report_too_many_arguments("describe");
+    run_describe(from_json);
+
   } else if (strcmp(subcommand, "help") == 0) {
     check_if_too_many_arguments(argc, "help");
     printf(HELP);
+
   } else if (strcmp(subcommand, "interpolate") == 0) {
     unsigned int step = interpolation_step(argc, argv);
-    run_interpolate(step);
+    run_interpolate(step, from_json);
+
   } else if (strcmp(subcommand, "show") == 0) {
-    check_if_too_many_arguments(argc, "show");
-    run_show();
+    if (argc > (from_json ? 3 : 2))
+      report_too_many_arguments("show");
+    run_show(from_json);
+
   } else {
     report_unrecognized_subcommand(subcommand);
   }
+
   return 0;
 }

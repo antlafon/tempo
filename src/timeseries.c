@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <jansson.h>
 
 #include "datetime.h"
 #include "validation.h"
@@ -116,6 +117,63 @@ void timeseries_initialize_from_stdin(struct Timeseries* timeseries) {
   timeseries_set_start_datetime_from_stdin(timeseries);
   timeseries_set_observations_from_stdin(timeseries);
   timeseries_set_last_datetime(timeseries);
+}
+
+void timeseries_initialize_from_json_stdin(struct Timeseries* timeseries) {
+  timeseries_initialize(timeseries);
+
+  json_error_t error;
+  json_t *root = json_loadf(stdin, 0, &error);
+  
+  if (!root) {
+    report_json_error(error.text);
+  }
+
+  json_t *origin = json_object_get(root, "origin");
+  if (!json_is_string(origin)) {
+    json_decref(root);
+    report_invalid_datetime_format();
+  }
+
+  const char *origin_str = json_string_value(origin);
+  int y, m, d, h, min, s;
+  if (sscanf(origin_str, "%4d-%2d-%2dT%2d:%2d:%2d", &y, &m, &d, &h, &min, &s) == 6) {
+    datetime_initialize(&timeseries->start_datetime, y, m, d, h, min, s);
+  } else {
+    json_decref(root);
+    report_invalid_datetime_format();
+  }
+
+  json_t *observations = json_object_get(root, "observations");
+  if (!json_is_array(observations)) {
+    json_decref(root);
+    report_json_error("observations must be an array");
+  }
+
+  size_t index;
+  json_t *value;
+  json_array_foreach(observations, index, value) {
+    json_t *j_offset = json_object_get(value, "offset");
+    json_t *j_val = json_object_get(value, "value");
+
+    if (!json_is_integer(j_offset) || !json_is_integer(j_val)) {
+       json_decref(root);
+       report_invalid_observation_format("json observation");
+    }
+
+    int offset = (int)json_integer_value(j_offset);
+    int val = (int)json_integer_value(j_val);
+
+    if (offset < 0) {
+        json_decref(root);
+        report_invalid_offset("negative in json");
+    }
+    
+    timeseries_add_observation(timeseries, offset, val);
+  }
+
+  timeseries_set_last_datetime(timeseries);
+  json_decref(root);
 }
 
 void timeseries_add_observation(struct Timeseries* timeseries,
