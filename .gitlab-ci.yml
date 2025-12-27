@@ -6,7 +6,7 @@ stages:
 
 before_script:
   - apt-get update -qy
-  - apt-get install -y libjansson-dev  
+  - apt-get install -y libjansson-dev gnuplot
 
 build:
   stage: build

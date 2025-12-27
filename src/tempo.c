@@ -15,6 +15,8 @@ Displays information about a timeseries.\n\
 SUBCOMMAND is mandatory and must take one of the following values:\n\
   describe: describes the timeseries\n\
     -J|--from-json: read input as JSON\n\
+  gnuplot: generates a Gnuplot script for the timeseries\n\
+    -J|--from-json: read input as JSON\n\
   help: shows this message\n\
   interpolate: list the interpolations of the timeseries\n\
     -s|--step DURATION: the duration of each interpolation step\n\
@@ -143,6 +145,22 @@ void run_show(bool from_json) {
   timeseries_delete(&timeseries);
 }
 
+/**
+ * Runs the 'gnuplot' subcommand
+ *
+ * @param from_json  Indicates if the input is in JSON format
+ */
+void run_gnuplot(bool from_json) {
+  struct Timeseries timeseries;
+  if (from_json)
+    timeseries_initialize_from_json_stdin(&timeseries);
+  else
+    timeseries_initialize_from_stdin(&timeseries);
+
+  timeseries_print_gnuplot(&timeseries);
+  timeseries_delete(&timeseries);
+}
+
 // Main
 // ----
 
@@ -165,6 +183,11 @@ int main(int argc, char *argv[]) {
       report_too_many_arguments("describe");
     run_describe(from_json);
 
+  } else if (strcmp(subcommand, "gnuplot") == 0) {
+   if (argc > (from_json ? 3 : 2))
+     report_too_many_arguments("gnuplot");
+   run_gnuplot(from_json);
+   
   } else if (strcmp(subcommand, "help") == 0) {
     check_if_too_many_arguments(argc, "help");
     printf(HELP);

@@ -143,4 +143,11 @@ void timeseries_print_interpolations(const struct Timeseries* timeseries,
  */
 void timeseries_print_observations(const struct Timeseries* timeseries);
 
+/**
+ * Prints a Gnuplot script to plot the timeseries
+ *
+ * @param timeseries  The timeseries to plot
+ */
+void timeseries_print_gnuplot(const struct Timeseries* timeseries);
+
 #endif
